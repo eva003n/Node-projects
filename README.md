@@ -1,7 +1,15 @@
 # Node projects
 This are projects inspired by the Developer roadmaps website
 
-[Projects Url](https://roadmap.sh/projects)
+## Project URLs fro roadmap.sh
+### Command line applications
+- [Task Tracker app](https://roadmap.sh/projects/task-tracker)
+- [Github Activity Tracker](https://roadmap.sh/projects/github-user-activity)
+- [Expense Tracker app](https://roadmap.sh/projects/expense-tracker)
+- [Number guessing game app](https://roadmap.sh/projects/number-guessing-game) 
+
+### Web applications
+[Personal blog](https://roadmap.sh/projects/personal-blog)
 
 ## Command line applications
 - [Task Tracker app](/Task-Tracker-CLI/README.md)
