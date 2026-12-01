@@ -1,0 +1,33 @@
+{
+  "name": "broadcast-server",
+  "version": "1.0.0",
+  "private": "true",
+  "description": "Broadcast server that allows clients to connect to it, send messages that will be broadcasted to all connected clients",
+  "keywords": [
+    "Nodejs",
+    "Websockets",
+    "HTTP",
+    "Networking"
+  ],
+  "homepage": "https://github.com/eva003n/Node-projects#readme",
+  "bugs": {
+    "url": "https://github.com/eva003n/Node-projects/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eva003n/Node-projects.git"
+  },
+  "license": "ISC",
+  "author": "Evan ngugi",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=24.22.2"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "bin": {
+    "broadcast-server": "bin/index.js"
+  }
+}
