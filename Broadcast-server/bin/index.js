@@ -1,9 +1,12 @@
 #! /usr/bin/env node
 import { createServer } from "http";
 import { createHash } from "crypto";
-const argv = process.argv;
+import readline from "readline/promises";
+import { stdin, stdout, exit } from "process";
 
-if (argv.length === 4) {
+const argv = process.argv;
+/* node filename ...args */
+if (argv.length < 3) {
   throw Error("command argument start | connect not provided");
 }
 
@@ -27,9 +30,9 @@ const commandLineArgs = processArgv(argv);
 
 // console.log(commandLineArgs);
 
-const clients = new Map();
-function generateId() {
-  return Math.floor(Math.random() * 5 + 1); // 1 - 5
+const connectedClients = new Map();
+function generateId(id) {
+  return ++id;
 }
 
 function decodeFrame(buffer) {
@@ -100,11 +103,20 @@ function decodeFrame(buffer) {
   };
 }
 
+const commandLine = readline.createInterface({
+  input: stdin,
+  output: stdout,
+});
+
+const input = (send) =>
+  commandLine.question("Enter message: ", (answer) => {
+    send(answer);
+  });
+
 switch (commandLineArgs.command) {
   case "start":
     const port = parseInt(commandLineArgs.options.port);
-    const baseUrl = `ws://localhost:${port}`;
-    const clientId = generateId();
+    const baseUrl = `http://localhost:${port}`;
 
     const server = createServer((req, res) => {
       res.end("Websocket connection is required");
@@ -114,6 +126,7 @@ switch (commandLineArgs.command) {
       //client wants the server to approve it received the handshake , prevents the server from accepting no-websocket connections
       const key = req.headers["sec-websocket-key"];
       const guid = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
+      const clientId = generateId(connectedClients.size);
 
       const accept = createHash("sha-1")
         .update(key + guid)
@@ -126,12 +139,34 @@ switch (commandLineArgs.command) {
           `Sec-websocket-accept: ${accept}\r\n\r\n`,
       );
 
+
+    
+      connectedClients.set(clientId, socket);
+
+      console.log(`[Client ${clientId}]: Connected to broadcast server`);
+      req.clientId = clientId;
+
       socket.on("data", (data) => {
-        console.log("Received raw data:", data);
-        console.log("Received as string:", decodeFrame(data).message);
+
+        // console.log("Received raw data:", data);
+        const message = decodeFrame(data).message;
+        
+        const otherClients = connectedClients.filter(
+          ([key, value]) => key !== String(clientId),
+        );
+
+        otherClients.forEach((client) => {
+          client.socket.write(message);
+          socket.write(`Message sent to ${otherClients.length} users\n`)
+        });
       });
 
-      console.log("Client connected to broadcast server");
+      socket.on("close", () => {
+        connectedClients.delete(req.clientId);
+        console.log(`Total Connected clients: ${connectedClients.size}`);
+
+        console.log(`[Client ${req.clientId}]: Disconnected`);
+      });
     });
 
     server.listen(port, () => {
@@ -142,17 +177,19 @@ switch (commandLineArgs.command) {
   case "connect":
     // web socket client
     try {
-      const url = new URL(commandLineArgs.options.url);
+      const url = new URL(commandLineArgs.options.url || "ws://localhost:8000");
 
       const websocket = new WebSocket(url);
 
-      websocket.addEventListener("open", () => {
+      websocket.addEventListener("open", async() => {
         console.log(
           "Client connected to broadcast server at",
-          commandLineArgs.options.url,
+          `ws://${url.hostname}:${url.port}`,
         );
 
-        websocket.send("Hello server");
+        await input(websocket.send)
+
+       
       });
       websocket.addEventListener("error", (err) =>
         console.error("Websocket error:", err),
@@ -160,6 +197,7 @@ switch (commandLineArgs.command) {
 
       websocket.addEventListener("message", (event) => {
         console.log("Message from broadcast server:", event.data);
+
       });
 
       websocket.addEventListener("close", (event) => {
@@ -170,6 +208,7 @@ switch (commandLineArgs.command) {
       });
     } catch (err) {
       console.error(err.message);
+      exit(1);
     }
 
     break;
